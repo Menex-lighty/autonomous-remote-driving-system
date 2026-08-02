@@ -1,0 +1,12 @@
+# Optional CV extras — only needed for the reference ModelPipeline
+# (web/models/model_pipeline.py) with real YOLOv5s / YOLOPv2 weights.
+# Install on top of requirements.txt:  pip install -r requirements-cv.txt
+#
+# This is heavy (torch is ~2 GB). The framework runs fully without it using the
+# mock PassthroughPipeline.
+
+torch>=2.0
+torchvision>=0.15
+ultralytics            # YOLOv5/YOLOv8/YOLOv10 support
+scipy>=1.10            # connected-components for ego-lane extraction
+Pillow>=10.0

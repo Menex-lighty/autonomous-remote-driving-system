@@ -1,0 +1,57 @@
+# Remote Driving Top-Layer — example configuration.
+#
+# Copy this to `config.yaml` (gitignored) and edit. Every key has a built-in
+# default, so `config.yaml` is optional and may contain only the keys you want
+# to override. Values can also be overridden by env vars (RDS_SERVER__PORT=6000)
+# or CLI flags (--host --port --mock --no-camera --debug).
+
+server:
+  host: 127.0.0.1          # bind 0.0.0.0 ONLY on a trusted / isolated network
+  port: 5000
+  cors_origins: []         # SocketIO allow-list; [] => same-origin only
+                           #   e.g. ["http://192.168.1.50:5000"]
+  # SECRET_KEY is read from the SECRET_KEY env var; if unset a random one is
+  # generated per run (Flask sessions won't survive a restart — fine here).
+
+plugins:
+  # "module.path:ClassName" — the loader instantiates each with its config
+  # section and falls back to the in-repo mock if the import/construction fails.
+  simulator:       web.mocks.simulator:MockSimulator
+  control_backend: web.mocks.control:LoggingControlBackend
+  cv_pipeline:     web.mocks.pipeline:PassthroughPipeline
+  # Real implementations (you supply the `common` package):
+  #   simulator:       common.ipg_interface:IPGCarMakerInterface
+  #   control_backend: common.control_arbitrator:ControlArbitrator
+  #   cv_pipeline:     web.models.model_pipeline:ModelPipeline
+
+simulator:                 # passed to the simulator plugin
+  project_dir: null        # e.g. "C:/IPG/carmaker/win64-14.0.1/Examples"
+  ip: 127.0.0.1
+  port: 2210
+  update_rate: 100
+
+cv_pipeline:               # passed to the CV plugin
+  device: cpu              # "cpu" or a CUDA index like "0"
+  object_weights: web/models/yolov5s.pt   # resolved relative to repo root
+  lane_weights:   web/models/yolopv2.pt
+
+camera:
+  enabled: true
+  local_index: 0           # cv2.VideoCapture index for a local webcam
+  fps: 20
+
+video:
+  webrtc: true             # real WebRTC (aiortc); requires aiortc + av
+  base64_fallback: true    # keep the base64-over-SocketIO path as auto-fallback
+  jpeg_quality: 80
+
+safety:
+  watchdog_timeout_ms: 500   # no heartbeat within this window => fail-safe
+  heartbeat_interval_ms: 200 # client heartbeat cadence (served to the browser)
+  steering_limits: [-35, 35] # degrees; server clamps every command to this
+  failsafe_brake: 100        # brake % applied on watchdog trip / e-stop
+  driver_policy: first_come  # "first_come" or "explicit" (take-control button)
+
+hardware:
+  arduino_enabled: true
+  baud_rate: 115200
